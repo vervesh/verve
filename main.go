@@ -16,6 +16,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/vervesh/verve/internal/app"
+	"github.com/vervesh/verve/internal/daemon"
 	"github.com/vervesh/verve/internal/keymanager"
 	"github.com/vervesh/verve/internal/setting"
 	"github.com/vervesh/verve/internal/worker"
@@ -167,6 +168,28 @@ func main() {
 					return runWorker(ctx, c, logger)
 				},
 			},
+			{
+				Name:  "start",
+				Usage: "Start verve as a background daemon",
+				Flags: concat(sharedFlags, apiFlags, workerFlags),
+				Action: func(c *cli.Context) error {
+					return runStart()
+				},
+			},
+			{
+				Name:  "stop",
+				Usage: "Stop the running verve daemon",
+				Action: func(c *cli.Context) error {
+					return runStop()
+				},
+			},
+			{
+				Name:  "status",
+				Usage: "Check if the verve daemon is running",
+				Action: func(c *cli.Context) error {
+					return runStatus()
+				},
+			},
 		},
 	}
 
@@ -281,6 +304,61 @@ func runWorker(ctx context.Context, c *cli.Context, logger log.Logger) error {
 
 	if err := w.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		return err
+	}
+	return nil
+}
+
+// runStart launches verve as a background daemon by re-executing the binary
+// with the same flags, minus "start".
+func runStart() error {
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("resolve executable: %w", err)
+	}
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		return fmt.Errorf("resolve executable symlink: %w", err)
+	}
+
+	dir, err := dataHome()
+	if err != nil {
+		return fmt.Errorf("resolve data directory: %w", err)
+	}
+
+	// Rebuild args: remove "start" so the child runs in combined mode.
+	args := []string{exe}
+	for _, arg := range os.Args[1:] {
+		if arg == "start" {
+			continue
+		}
+		args = append(args, arg)
+	}
+
+	return daemon.Start(exe, args, dir)
+}
+
+func runStop() error {
+	dir, err := dataHome()
+	if err != nil {
+		return err
+	}
+	return daemon.Stop(dir)
+}
+
+func runStatus() error {
+	dir, err := dataHome()
+	if err != nil {
+		return err
+	}
+	running, pid, err := daemon.Status(dir)
+	if err != nil {
+		return err
+	}
+	if running {
+		fmt.Printf("verve is running (pid %d)\n", pid)
+		fmt.Printf("logs: %s\n", daemon.LogPath(dir))
+	} else {
+		fmt.Println("verve is not running")
 	}
 	return nil
 }

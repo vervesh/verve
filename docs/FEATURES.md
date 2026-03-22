@@ -8,6 +8,7 @@
 - **Worker-only mode** (`verve worker`): Runs just the worker, connects to a remote API server
 - **Auto-managed encryption key**: Generates and stores encryption key at `~/.config/verve/config.json` in combined mode
 - **Persistent SQLite**: Combined mode defaults to file-backed SQLite at `~/.local/share/verve/`
+- **Background daemon**: `verve start` launches as a detached background process that survives terminal closure; `verve stop` sends SIGTERM for graceful shutdown; `verve status` reports daemon state. PID file and logs stored at `~/.local/share/verve/`
 - **Flag/env parity**: Every flag has an env var equivalent (e.g. `--port` / `PORT`)
 
 ## Task Management
