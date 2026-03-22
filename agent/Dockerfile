@@ -1,3 +1,11 @@
+# Build tome CLI for the target platform
+FROM golang:1.25-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /tome ./cmd/tome
+
 FROM node:22-alpine
 
 LABEL org.opencontainers.image.title="Verve Base"
@@ -24,13 +32,12 @@ RUN adduser -D -s /bin/bash agent
 RUN mkdir -p /workspace && chown agent:agent /workspace
 WORKDIR /workspace
 
-# Copy tome CLI (pre-built by Makefile)
-COPY tome /usr/local/bin/tome
-RUN chmod +x /usr/local/bin/tome
+# Copy tome CLI from builder stage
+COPY --from=builder /tome /usr/local/bin/tome
 
 # Copy entrypoint and library scripts
-COPY entrypoint.sh /entrypoint.sh
-COPY lib/ /lib/
+COPY agent/entrypoint.sh /entrypoint.sh
+COPY agent/lib/ /lib/
 RUN chmod +x /entrypoint.sh /lib/*.sh
 
 # Switch to non-root user

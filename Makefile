@@ -10,23 +10,20 @@ build-tome:
 
 .PHONY: build-agent
 build-agent:
-	GOOS=linux CGO_ENABLED=0 go build -o agent/tome ./cmd/tome
-	docker build -t verve:base ./agent; ret=$$?; rm -f agent/tome; exit $$ret
+	docker build -f agent/Dockerfile -t verve:base .
 
 .PHONY: build-agent-dev
 build-agent-dev: build-agent
-	docker build -f agent/Dockerfile.dev -t verve:dev ./agent
+	docker build -f agent/Dockerfile.dev -t verve:dev .
 
 .PHONY: push-agent
-push-agent: build-agent
+push-agent:
 ifdef TAG
-	docker tag verve:base $(AGENT_IMAGE):$(TAG)
-	docker tag verve:base $(AGENT_IMAGE):base
-	docker push $(AGENT_IMAGE):$(TAG)
-	docker push $(AGENT_IMAGE):base
+	docker buildx build -f agent/Dockerfile --platform linux/amd64,linux/arm64 \
+		-t $(AGENT_IMAGE):$(TAG) -t $(AGENT_IMAGE):base --push .
 else
-	docker tag verve:base $(AGENT_IMAGE):base
-	docker push $(AGENT_IMAGE):base
+	docker buildx build -f agent/Dockerfile --platform linux/amd64,linux/arm64 \
+		-t $(AGENT_IMAGE):base --push .
 endif
 
 # ── Code Generation ──────────────────────────────────────────

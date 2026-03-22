@@ -1,0 +1,15 @@
+bin/
+build/
+tmp/
+local/
+dist/
+ui/
+docs/
+deploy/
+.git/
+.idea/
+.DS_Store
+.env*
+.claude/
+.tome/
+.beads/
