@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { client } from '$lib/api-client';
 	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import { Key, Eye, EyeOff, Loader2, X, Check, Trash2, Shield, AlertTriangle, Settings, Cpu } from 'lucide-svelte';
+	import { Key, Eye, EyeOff, Loader2, X, Check, Trash2, Shield, AlertTriangle, Settings, Cpu, Server, Plus } from 'lucide-svelte';
 
 	let {
 		open = $bindable(false),
@@ -35,6 +36,13 @@
 	let modelOptions = $state<{ value: string; label: string }[]>([]);
 	let modelsLoading = $state(false);
 
+	// Worker queues state
+	let workerQueues = $state<string[]>(['default']);
+	let queuesLoading = $state(false);
+	let newQueueName = $state('');
+	let addingQueue = $state(false);
+	let removingQueue = $state<string | null>(null);
+
 	// Whether both required settings are satisfied
 	const allConfigured = $derived(configured && modelConfigured);
 
@@ -43,11 +51,13 @@
 			checkStatus();
 			loadDefaultModel();
 			loadModelOptions();
+			loadWorkerQueues();
 		} else {
 			token = '';
 			showToken = false;
 			error = null;
 			success = null;
+			newQueueName = '';
 		}
 	});
 
@@ -91,6 +101,57 @@
 			];
 		} finally {
 			modelsLoading = false;
+		}
+	}
+
+	async function loadWorkerQueues() {
+		queuesLoading = true;
+		try {
+			workerQueues = await client.listWorkerQueues();
+		} catch {
+			workerQueues = ['default'];
+		} finally {
+			queuesLoading = false;
+		}
+	}
+
+	async function handleAddQueue() {
+		const name = newQueueName.trim().toLowerCase();
+		if (!name) return;
+		addingQueue = true;
+		error = null;
+		success = null;
+		try {
+			workerQueues = await client.addWorkerQueue(name);
+			newQueueName = '';
+			success = `Queue "${name}" added`;
+			setTimeout(() => { success = null; }, 3000);
+		} catch (e) {
+			error = (e as Error).message;
+		} finally {
+			addingQueue = false;
+		}
+	}
+
+	async function handleRemoveQueue(name: string) {
+		removingQueue = name;
+		error = null;
+		success = null;
+		try {
+			workerQueues = await client.removeWorkerQueue(name);
+			success = `Queue "${name}" removed`;
+			setTimeout(() => { success = null; }, 3000);
+		} catch (e) {
+			error = (e as Error).message;
+		} finally {
+			removingQueue = null;
+		}
+	}
+
+	function handleQueueKeydown(e: KeyboardEvent) {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			handleAddQueue();
 		}
 	}
 
@@ -236,6 +297,73 @@
 						<Loader2 class="w-4 h-4 animate-spin text-muted-foreground" />
 					{/if}
 				</div>
+			</div>
+
+			<div class="border-t"></div>
+
+			<!-- Worker Queues Section -->
+			<div class="space-y-3">
+				<div class="flex items-center gap-2">
+					<Server class="w-4 h-4 text-muted-foreground" />
+					<span class="text-sm font-medium">Worker Queues</span>
+				</div>
+				<p class="text-xs text-muted-foreground">
+					Manage available worker queues. Each repository can be assigned to a queue so that workers with different agent images handle different tech stacks.
+				</p>
+				{#if queuesLoading}
+					<div class="flex items-center gap-2 text-muted-foreground">
+						<Loader2 class="w-4 h-4 animate-spin" />
+						<span class="text-sm">Loading queues...</span>
+					</div>
+				{:else}
+					<div class="flex flex-wrap gap-1.5">
+						{#each workerQueues as queue}
+							<Badge variant="secondary" class="text-xs gap-1 {queue === 'default' ? '' : 'pr-1'}">
+								{queue}
+								{#if queue !== 'default'}
+									<button
+										type="button"
+										class="ml-0.5 rounded-full hover:bg-muted-foreground/20 p-0.5 transition-colors"
+										onclick={() => handleRemoveQueue(queue)}
+										disabled={removingQueue === queue}
+										aria-label="Remove {queue} queue"
+									>
+										{#if removingQueue === queue}
+											<Loader2 class="w-3 h-3 animate-spin" />
+										{:else}
+											<X class="w-3 h-3" />
+										{/if}
+									</button>
+								{/if}
+							</Badge>
+						{/each}
+					</div>
+					<div class="flex gap-2">
+						<input
+							type="text"
+							bind:value={newQueueName}
+							onkeydown={handleQueueKeydown}
+							class="flex-1 border rounded-lg px-3 py-2 bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+							placeholder="new-queue-name"
+							disabled={addingQueue}
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onclick={handleAddQueue}
+							disabled={addingQueue || !newQueueName.trim()}
+							class="gap-1 shrink-0"
+						>
+							{#if addingQueue}
+								<Loader2 class="w-4 h-4 animate-spin" />
+							{:else}
+								<Plus class="w-4 h-4" />
+							{/if}
+							Add
+						</Button>
+					</div>
+				{/if}
 			</div>
 
 			<div class="border-t"></div>

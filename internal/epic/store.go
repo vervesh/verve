@@ -99,12 +99,17 @@ func (s *Store) ListEpicsByRepo(ctx context.Context, repoID string) ([]*Epic, er
 }
 
 // ClaimPendingEpic finds an unclaimed planning epic and claims it atomically.
-func (s *Store) ClaimPendingEpic(ctx context.Context) (*Epic, error) {
+// When repoIDs is non-empty, only epics belonging to those repos are considered.
+func (s *Store) ClaimPendingEpic(ctx context.Context, repoIDs []string) (*Epic, error) {
 	epics, err := s.repo.ListPlanningEpics(ctx)
 	if err != nil {
 		return nil, err
 	}
+	repoSet := makeStringSet(repoIDs)
 	for _, e := range epics {
+		if len(repoSet) > 0 && !repoSet[e.RepoID] {
+			continue
+		}
 		ok, err := s.repo.ClaimEpic(ctx, e.ID)
 		if err != nil {
 			continue
@@ -495,4 +500,15 @@ func (s *Store) CheckActiveEpicsCompletion(ctx context.Context) (int, error) {
 		}
 	}
 	return count, nil
+}
+
+func makeStringSet(items []string) map[string]bool {
+	if len(items) == 0 {
+		return nil
+	}
+	set := make(map[string]bool, len(items))
+	for _, item := range items {
+		set[item] = true
+	}
+	return set
 }

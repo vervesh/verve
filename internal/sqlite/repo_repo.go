@@ -111,6 +111,13 @@ func (r *RepoRepository) UpdateRepoTechStack(ctx context.Context, id repo.RepoID
 	}))
 }
 
+func (r *RepoRepository) UpdateRepoQueue(ctx context.Context, id repo.RepoID, queue string) error {
+	return tagRepoErr(r.db.UpdateRepoQueue(ctx, sqlc.UpdateRepoQueueParams{
+		Queue: queue,
+		ID:    id.String(),
+	}))
+}
+
 func (r *RepoRepository) ListReposBySetupStatus(ctx context.Context, status string) ([]*repo.Repo, error) {
 	rows, err := r.db.ListReposBySetupStatus(ctx, status)
 	if err != nil {
@@ -123,6 +130,10 @@ func (r *RepoRepository) ListReposBySetupStatus(ctx context.Context, status stri
 	return out, nil
 }
 
+func (r *RepoRepository) ListRepoIDsByQueue(ctx context.Context, queue string) ([]string, error) {
+	return r.db.ListRepoIDsByQueue(ctx, queue)
+}
+
 func unmarshalRepo(in *sqlc.Repo) *repo.Repo {
 	rp := &repo.Repo{
 		ID:               repo.MustParseRepoID(in.ID),
@@ -131,6 +142,7 @@ func unmarshalRepo(in *sqlc.Repo) *repo.Repo {
 		FullName:         in.FullName,
 		Summary:          in.Summary,
 		TechStack:        unmarshalJSONStrings(in.TechStack),
+		Queue:            in.Queue,
 		SetupStatus:      in.SetupStatus,
 		HasCode:          in.HasCode != 0,
 		HasCLAUDEMD:      in.HasClaudeMd != 0,

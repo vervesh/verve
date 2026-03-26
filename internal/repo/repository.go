@@ -34,5 +34,7 @@ type Repository interface {
 	UpdateRepoExpectations(ctx context.Context, id RepoID, update ExpectationsUpdate) error
 	UpdateRepoSummary(ctx context.Context, id RepoID, summary string) error
 	UpdateRepoTechStack(ctx context.Context, id RepoID, techStack []string) error
+	UpdateRepoQueue(ctx context.Context, id RepoID, queue string) error
 	ListReposBySetupStatus(ctx context.Context, status string) ([]*Repo, error)
+	ListRepoIDsByQueue(ctx context.Context, queue string) ([]string, error)
 }

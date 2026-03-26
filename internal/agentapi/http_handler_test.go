@@ -178,7 +178,7 @@ func TestEpicHeartbeat(t *testing.T) {
 	e := f.seedPlanningEpic()
 
 	// Claim the epic so heartbeat returns stopped=false
-	_, err := f.EpicStore.ClaimPendingEpic(context.Background())
+	_, err := f.EpicStore.ClaimPendingEpic(context.Background(), nil)
 	require.NoError(t, err)
 
 	res := testutil.Post[server.Response[map[string]interface{}]](t, f.epicHeartbeatURL(e.ID), nil)

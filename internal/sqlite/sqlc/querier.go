@@ -48,6 +48,7 @@ type Querier interface {
 	ListPendingConversations(ctx context.Context) ([]*Conversation, error)
 	ListPendingTasks(ctx context.Context) ([]*Task, error)
 	ListPlanningEpics(ctx context.Context) ([]*Epic, error)
+	ListRepoIDsByQueue(ctx context.Context, queue string) ([]string, error)
 	ListRepos(ctx context.Context) ([]*Repo, error)
 	ListReposBySetupStatus(ctx context.Context, setupStatus string) ([]*Repo, error)
 	ListSettings(ctx context.Context) ([]*ListSettingsRow, error)
@@ -98,6 +99,7 @@ type Querier interface {
 	UpdatePendingTask(ctx context.Context, arg UpdatePendingTaskParams) (int64, error)
 	UpdateProposedTasks(ctx context.Context, arg UpdateProposedTasksParams) error
 	UpdateRepoExpectations(ctx context.Context, arg UpdateRepoExpectationsParams) error
+	UpdateRepoQueue(ctx context.Context, arg UpdateRepoQueueParams) error
 	UpdateRepoSetupScan(ctx context.Context, arg UpdateRepoSetupScanParams) error
 	UpdateRepoSetupStatus(ctx context.Context, arg UpdateRepoSetupStatusParams) error
 	UpdateRepoSummary(ctx context.Context, arg UpdateRepoSummaryParams) error

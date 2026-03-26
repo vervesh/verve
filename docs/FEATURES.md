@@ -33,6 +33,15 @@
 - **Budget limits**: Optional `max_cost_usd` per task with automatic enforcement on retry
 - **UI display**: Current cost and budget shown on task detail page and task cards
 
+## Worker Queues
+
+- **Named queues**: Define multiple worker queues (e.g., `golang`, `python`, `default`) to route work to workers with appropriate tech stack tooling
+- **Per-repo queue assignment**: Each repository is assigned to a worker queue (default: `default`); tasks, epics, and conversations for that repo are automatically routed to the correct queue
+- **Platform-level queue management**: Available queues are managed centrally in Settings; the `default` queue always exists and cannot be removed
+- **Worker queue flag**: Workers specify which queue to poll via `--queue` flag or `QUEUE` env var (default: `default`)
+- **Dynamic routing**: When a repo's queue assignment changes, pending tasks automatically route to the new queue — no task migration needed
+- **UI support**: Queue management in Settings dialog; per-repo queue selection in Repository Settings
+
 ## Agent Execution
 
 - **Docker isolation**: Each task runs in an ephemeral container, automatically cleaned up

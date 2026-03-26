@@ -61,6 +61,7 @@ type Repo struct {
 	HasReadme        int64
 	Expectations     string
 	SetupCompletedAt *int64
+	Queue            string
 }
 
 type Setting struct {

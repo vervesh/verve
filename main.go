@@ -136,6 +136,12 @@ func main() {
 			Usage:   "Enable tome session memory in agent containers",
 		},
 		&cli.StringFlag{
+			Name:    "queue",
+			EnvVars: []string{"QUEUE"},
+			Usage:   "Worker queue to poll from (default: polls all queues)",
+			Value:   "default",
+		},
+		&cli.StringFlag{
 			Name:    "cache-dir",
 			EnvVars: []string{"CACHE_DIR"},
 			Usage:   "Host directory for dependency cache volume",
@@ -413,6 +419,7 @@ func buildWorkerConfig(c *cli.Context) worker.Config {
 		ClaudeCodeOAuthToken:      c.String("claude-code-oauth-token"),
 		AgentImage:                c.String("agent-image"),
 		MaxConcurrentTasks:        c.Int("max-concurrent-tasks"),
+		Queue:                     c.String("queue"),
 		DryRun:                    c.Bool("dry-run"),
 		GitHubInsecureSkipVerify:  c.Bool("github-insecure-skip-verify"),
 		StripAnthropicBetaHeaders: c.Bool("strip-anthropic-beta-headers"),
@@ -432,6 +439,7 @@ func logWorkerConfig(logger log.Logger, cfg worker.Config) {
 		"worker.auth_method", authMethod,
 		"worker.agent_image", cfg.AgentImage,
 		"worker.max_concurrent", cfg.MaxConcurrentTasks,
+		"worker.queue", cfg.Queue,
 		"worker.dry_run", cfg.DryRun,
 		"worker.cache_enabled", cfg.CacheEnabled,
 		"worker.cache_dir", cfg.CacheDir,

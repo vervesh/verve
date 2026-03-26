@@ -1,7 +1,9 @@
 package repoapi
 
 import (
+	"encoding/json"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/joshjon/kit/server"
@@ -11,6 +13,7 @@ import (
 	"github.com/vervesh/verve/internal/githubtoken"
 	"github.com/vervesh/verve/internal/logkey"
 	"github.com/vervesh/verve/internal/repo"
+	"github.com/vervesh/verve/internal/setting"
 	"github.com/vervesh/verve/internal/task"
 )
 
@@ -19,11 +22,12 @@ type HTTPHandler struct {
 	repoStore          *repo.Store
 	taskStore          *task.Store
 	githubTokenService *githubtoken.Service
+	settingService     *setting.Service
 }
 
 // NewHTTPHandler creates a new HTTPHandler.
-func NewHTTPHandler(repoStore *repo.Store, taskStore *task.Store, githubTokenService *githubtoken.Service) *HTTPHandler {
-	return &HTTPHandler{repoStore: repoStore, taskStore: taskStore, githubTokenService: githubTokenService}
+func NewHTTPHandler(repoStore *repo.Store, taskStore *task.Store, githubTokenService *githubtoken.Service, settingService *setting.Service) *HTTPHandler {
+	return &HTTPHandler{repoStore: repoStore, taskStore: taskStore, githubTokenService: githubTokenService, settingService: settingService}
 }
 
 // Register adds the endpoints to the provided Echo router group.
@@ -32,6 +36,9 @@ func (h *HTTPHandler) Register(g *echo.Group) {
 	g.POST("/repos", h.AddRepo)
 	g.DELETE("/repos/:repo_id", h.RemoveRepo)
 	g.GET("/repos/available", h.ListAvailableRepos)
+
+	// Queue endpoint
+	g.PUT("/repos/:repo_id/queue", h.UpdateQueue)
 
 	// Setup endpoints
 	g.GET("/repos/:repo_id/setup", h.GetSetup)
@@ -342,6 +349,57 @@ func (h *HTTPHandler) ConfirmSetup(c echo.Context) error {
 	h.taskStore.PublishRepoEvent(ctx, id.String(), r)
 
 	return server.SetResponse(c, http.StatusOK, r)
+}
+
+// UpdateQueue handles PUT /repos/:repo_id/queue — updates the worker queue
+// assignment for a repo. The queue must exist in the available worker queues.
+func (h *HTTPHandler) UpdateQueue(c echo.Context) error {
+	req, err := server.BindRequest[UpdateQueueRequest](c)
+	if err != nil {
+		return err
+	}
+
+	id := repo.MustParseRepoID(req.RepoID)
+	c.Set(logkey.RepoID, id.String())
+
+	// Validate queue exists in available queues.
+	available := h.getAvailableQueues()
+	if !slices.Contains(available, req.Queue) {
+		return echo.NewHTTPError(http.StatusBadRequest, "queue not found in available worker queues")
+	}
+
+	ctx := c.Request().Context()
+	if err := h.repoStore.UpdateRepoQueue(ctx, id, req.Queue); err != nil {
+		return err
+	}
+
+	r, err := h.repoStore.ReadRepo(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	h.taskStore.PublishRepoEvent(ctx, id.String(), r)
+
+	return server.SetResponse(c, http.StatusOK, r)
+}
+
+// getAvailableQueues returns the list of configured worker queues.
+func (h *HTTPHandler) getAvailableQueues() []string {
+	if h.settingService == nil {
+		return []string{repo.DefaultQueue}
+	}
+	raw := h.settingService.Get(setting.KeyWorkerQueues)
+	if raw == "" {
+		return []string{repo.DefaultQueue}
+	}
+	var queues []string
+	if err := json.Unmarshal([]byte(raw), &queues); err != nil {
+		return []string{repo.DefaultQueue}
+	}
+	if !slices.Contains(queues, repo.DefaultQueue) {
+		queues = append([]string{repo.DefaultQueue}, queues...)
+	}
+	return queues
 }
 
 // githubClient returns the current GitHub client, or nil if no token is configured.

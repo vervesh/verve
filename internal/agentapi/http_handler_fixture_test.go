@@ -170,7 +170,7 @@ func (f *fixture) seedClaimedConversation() *conversation.Conversation {
 	f.t.Helper()
 	ctx := context.Background()
 	conv := f.seedPendingConversation()
-	claimed, err := f.ConversationStore.ClaimPendingConversation(ctx)
+	claimed, err := f.ConversationStore.ClaimPendingConversation(ctx, nil)
 	require.NoError(f.t, err)
 	require.NotNil(f.t, claimed)
 	require.Equal(f.t, conv.ID.String(), claimed.ID.String())

@@ -8,6 +8,7 @@ const MOCK_REPO = {
 	full_name: 'acme/webapp',
 	summary: '',
 	tech_stack: [],
+	queue: 'default',
 	setup_status: 'ready',
 	has_code: true,
 	has_claude_md: false,
@@ -1046,9 +1047,19 @@ async function setupMockAPI(
 		] } })
 	);
 
+	// Worker queues
+	await page.route('**/api/v1/settings/worker-queues', (route) =>
+		route.fulfill({ json: { data: ['default', 'golang', 'python'] } })
+	);
+
 	// Agent metrics
 	await page.route('**/api/v1/metrics', (route) =>
 		route.fulfill({ json: { data: MOCK_METRICS } })
+	);
+
+	// Repo queue endpoint (must be before generic /repos/* routes)
+	await page.route('**/api/v1/repos/*/queue', (route) =>
+		route.fulfill({ json: { data: activeRepo } })
 	);
 
 	// Repo setup endpoints (must be before generic /repos/* routes)

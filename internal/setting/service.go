@@ -8,7 +8,10 @@ import (
 )
 
 // Well-known setting keys.
-const KeyDefaultModel = "default_model"
+const (
+	KeyDefaultModel  = "default_model"
+	KeyWorkerQueues  = "worker_queues"
+)
 
 // ErrNotFound is returned when a setting key does not exist.
 var ErrNotFound = errors.New("setting not found")

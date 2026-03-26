@@ -15,6 +15,9 @@ const (
 	SetupStatusReady       = "ready"
 )
 
+// DefaultQueue is the name of the default worker queue.
+const DefaultQueue = "default"
+
 // Repo represents a GitHub repository added to Verve.
 type Repo struct {
 	ID               RepoID     `json:"id"`
@@ -23,6 +26,7 @@ type Repo struct {
 	FullName         string     `json:"full_name"`
 	Summary          string     `json:"summary"`
 	TechStack        []string   `json:"tech_stack"`
+	Queue            string     `json:"queue"`
 	SetupStatus      string     `json:"setup_status"`
 	HasCode          bool       `json:"has_code"`
 	HasCLAUDEMD      bool       `json:"has_claude_md"`
@@ -44,6 +48,7 @@ func NewRepo(fullName string) (*Repo, error) {
 		Name:        parts[1],
 		FullName:    fullName,
 		TechStack:   []string{},
+		Queue:       DefaultQueue,
 		SetupStatus: SetupStatusPending,
 		CreatedAt:   time.Now(),
 	}, nil

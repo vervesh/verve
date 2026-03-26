@@ -54,6 +54,18 @@ func (r UpdateSetupRequest) Validate() error {
 	return valgo.In("params", valgo.Is(repo.RepoIDValidator(r.RepoID, "repo_id"))).ToError()
 }
 
+// UpdateQueueRequest is the request body for updating the repo's worker queue.
+type UpdateQueueRequest struct {
+	RepoID string `param:"repo_id" json:"-"`
+	Queue  string `json:"queue"`
+}
+
+func (r UpdateQueueRequest) Validate() error {
+	v := valgo.In("params", valgo.Is(repo.RepoIDValidator(r.RepoID, "repo_id")))
+	v.Is(valgo.String(r.Queue, "queue").Not().Blank())
+	return v.ToError()
+}
+
 // SubmitSetupRequest is the request body for submitting repo setup configuration
 // to the AI agent for review. The agent will flesh out the user's input.
 type SubmitSetupRequest struct {

@@ -610,7 +610,7 @@ func TestStore_ClaimPendingEpic(t *testing.T) {
 
 		e := f.seedEpic(t, "Epic", "desc", epic.StatusPlanning)
 
-		claimed, err := f.store.ClaimPendingEpic(context.Background())
+		claimed, err := f.store.ClaimPendingEpic(context.Background(), nil)
 		require.NoError(t, err)
 		require.NotNil(t, claimed)
 		assert.Equal(t, e.ID.String(), claimed.ID.String())
@@ -620,7 +620,7 @@ func TestStore_ClaimPendingEpic(t *testing.T) {
 	t.Run("returns nil when none available", func(t *testing.T) {
 		f := newEpicFixture(t)
 
-		claimed, err := f.store.ClaimPendingEpic(context.Background())
+		claimed, err := f.store.ClaimPendingEpic(context.Background(), nil)
 		require.NoError(t, err)
 		assert.Nil(t, claimed)
 	})
