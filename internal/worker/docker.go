@@ -283,6 +283,7 @@ func (d *DockerRunner) RunAgent(ctx context.Context, cfg AgentConfig, onLog LogC
 
 	hostConfig := &container.HostConfig{
 		AutoRemove: false, // We'll remove it manually after getting logs
+		Init:       boolPtr(true), // Use tini as PID 1 for proper signal handling and zombie reaping
 	}
 
 	// Mount a host volume for dependency caching if enabled
@@ -530,3 +531,5 @@ func (d *DockerRunner) detectNetwork(ctx context.Context) string {
 
 	return ""
 }
+
+func boolPtr(b bool) *bool { return &b }
