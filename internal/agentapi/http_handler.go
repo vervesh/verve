@@ -71,6 +71,7 @@ func (h *HTTPHandler) Register(g *echo.Group) {
 
 // Poll handles GET /poll — unified long-poll for available work.
 // When called with ?accept=stop, it long-polls for stop signals only.
+// The optional ?queue= parameter filters work to repos assigned to that queue.
 func (h *HTTPHandler) Poll(c echo.Context) error {
 	if c.QueryParam("accept") == "stop" {
 		return h.pollForStops(c)
@@ -91,8 +92,27 @@ func (h *HTTPHandler) Poll(c echo.Context) error {
 		defer h.workerRegistry.RecordPollEnd(workerID)
 	}
 
+	// Resolve queue filter to repo IDs.
+	var repoIDs []string
+	if queue := c.QueryParam("queue"); queue != "" {
+		ids, err := h.repoStore.ListRepoIDsByQueue(ctx, queue)
+		if err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			// No repos in this queue — long-poll until timeout.
+			select {
+			case <-time.After(timeout):
+				return c.NoContent(http.StatusNoContent)
+			case <-ctx.Done():
+				return c.NoContent(http.StatusNoContent)
+			}
+		}
+		repoIDs = ids
+	}
+
 	for {
-		e, err := h.epicStore.ClaimPendingEpic(ctx)
+		e, err := h.epicStore.ClaimPendingEpic(ctx, repoIDs)
 		if err != nil {
 			return err
 		}
@@ -105,7 +125,7 @@ func (h *HTTPHandler) Poll(c echo.Context) error {
 		}
 
 		if h.conversationStore != nil {
-			conv, err := h.conversationStore.ClaimPendingConversation(ctx)
+			conv, err := h.conversationStore.ClaimPendingConversation(ctx, repoIDs)
 			if err != nil {
 				return err
 			}
@@ -118,7 +138,7 @@ func (h *HTTPHandler) Poll(c echo.Context) error {
 			}
 		}
 
-		t, err := h.taskStore.ClaimPendingTask(ctx, nil)
+		t, err := h.taskStore.ClaimPendingTask(ctx, repoIDs)
 		if err != nil {
 			return err
 		}

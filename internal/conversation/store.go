@@ -81,12 +81,17 @@ func (s *Store) SendMessage(ctx context.Context, id ConversationID, content stri
 }
 
 // ClaimPendingConversation finds an unclaimed pending conversation and claims it atomically.
-func (s *Store) ClaimPendingConversation(ctx context.Context) (*Conversation, error) {
+// When repoIDs is non-empty, only conversations belonging to those repos are considered.
+func (s *Store) ClaimPendingConversation(ctx context.Context, repoIDs []string) (*Conversation, error) {
 	convos, err := s.repo.ListPendingConversations(ctx)
 	if err != nil {
 		return nil, err
 	}
+	repoSet := makeStringSet(repoIDs)
 	for _, c := range convos {
+		if len(repoSet) > 0 && !repoSet[c.RepoID] {
+			continue
+		}
 		ok, err := s.repo.ClaimConversation(ctx, c.ID)
 		if err != nil {
 			continue
@@ -98,6 +103,17 @@ func (s *Store) ClaimPendingConversation(ctx context.Context) (*Conversation, er
 		return s.repo.ReadConversation(ctx, c.ID)
 	}
 	return nil, nil
+}
+
+func makeStringSet(items []string) map[string]bool {
+	if len(items) == 0 {
+		return nil
+	}
+	set := make(map[string]bool, len(items))
+	for _, item := range items {
+		set[item] = true
+	}
+	return set
 }
 
 // CompleteResponse appends an assistant message, clears pending_message, and releases the claim.

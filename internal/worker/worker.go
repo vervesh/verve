@@ -42,6 +42,7 @@ type Config struct {
 	ClaudeCodeOAuthToken      string // OAuth token auth (subscription-based, alternative to API key)
 	AgentImage                string // Docker image for agent — defaults to verve:base
 	MaxConcurrentTasks        int    // Maximum concurrent tasks (default: 1)
+	Queue                     string // Worker queue to poll from (default: "default")
 	DryRun                    bool   // Skip Claude and make a dummy change instead
 	GitHubInsecureSkipVerify  bool   // Disable TLS certificate verification for GitHub operations in agent containers
 	StripAnthropicBetaHeaders bool   // Strip anthropic-beta headers via reverse proxy inside agent containers (for Bedrock proxy compatibility)
@@ -329,6 +330,9 @@ func (w *Worker) poll(ctx context.Context) (*PollResponse, error) {
 	q.Set("worker_id", w.workerID)
 	q.Set("max_concurrent", fmt.Sprintf("%d", w.maxConcurrent))
 	q.Set("active_tasks", fmt.Sprintf("%d", activeTasks))
+	if w.config.Queue != "" {
+		q.Set("queue", w.config.Queue)
+	}
 	req.URL.RawQuery = q.Encode()
 
 	resp, err := w.client.Do(req)

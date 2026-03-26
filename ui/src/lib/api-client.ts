@@ -361,6 +361,36 @@ export class VerveClient {
 		return this.requestVoid(res, 'Failed to delete default model');
 	}
 
+	async listWorkerQueues(): Promise<string[]> {
+		const res = await fetch(`${this.baseUrl}/settings/worker-queues`);
+		return this.request<string[]>(res, 'Failed to list worker queues');
+	}
+
+	async addWorkerQueue(name: string): Promise<string[]> {
+		const res = await fetch(`${this.baseUrl}/settings/worker-queues`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ name })
+		});
+		return this.request<string[]>(res, 'Failed to add worker queue');
+	}
+
+	async removeWorkerQueue(name: string): Promise<string[]> {
+		const res = await fetch(`${this.baseUrl}/settings/worker-queues/${encodeURIComponent(name)}`, {
+			method: 'DELETE'
+		});
+		return this.request<string[]>(res, 'Failed to remove worker queue');
+	}
+
+	async updateRepoQueue(repoId: string, queue: string): Promise<Repo> {
+		const res = await fetch(`${this.baseUrl}/repos/${repoId}/queue`, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ queue })
+		});
+		return this.request<Repo>(res, 'Failed to update repo queue');
+	}
+
 	// --- Epic APIs ---
 
 	async listEpicsByRepo(repoId: string): Promise<Epic[]> {

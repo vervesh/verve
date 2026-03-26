@@ -42,8 +42,35 @@ func (q *Queries) DeleteRepo(ctx context.Context, id string) error {
 	return err
 }
 
+const listRepoIDsByQueue = `-- name: ListRepoIDsByQueue :many
+SELECT id FROM repo WHERE queue = ?
+`
+
+func (q *Queries) ListRepoIDsByQueue(ctx context.Context, queue string) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listRepoIDsByQueue, queue)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRepos = `-- name: ListRepos :many
-SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at FROM repo ORDER BY created_at DESC
+SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at, queue FROM repo ORDER BY created_at DESC
 `
 
 func (q *Queries) ListRepos(ctx context.Context) ([]*Repo, error) {
@@ -69,6 +96,7 @@ func (q *Queries) ListRepos(ctx context.Context) ([]*Repo, error) {
 			&i.HasReadme,
 			&i.Expectations,
 			&i.SetupCompletedAt,
+			&i.Queue,
 		); err != nil {
 			return nil, err
 		}
@@ -84,7 +112,7 @@ func (q *Queries) ListRepos(ctx context.Context) ([]*Repo, error) {
 }
 
 const listReposBySetupStatus = `-- name: ListReposBySetupStatus :many
-SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at FROM repo WHERE setup_status = ? ORDER BY created_at DESC
+SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at, queue FROM repo WHERE setup_status = ? ORDER BY created_at DESC
 `
 
 func (q *Queries) ListReposBySetupStatus(ctx context.Context, setupStatus string) ([]*Repo, error) {
@@ -110,6 +138,7 @@ func (q *Queries) ListReposBySetupStatus(ctx context.Context, setupStatus string
 			&i.HasReadme,
 			&i.Expectations,
 			&i.SetupCompletedAt,
+			&i.Queue,
 		); err != nil {
 			return nil, err
 		}
@@ -125,7 +154,7 @@ func (q *Queries) ListReposBySetupStatus(ctx context.Context, setupStatus string
 }
 
 const readRepo = `-- name: ReadRepo :one
-SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at FROM repo WHERE id = ?
+SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at, queue FROM repo WHERE id = ?
 `
 
 func (q *Queries) ReadRepo(ctx context.Context, id string) (*Repo, error) {
@@ -145,12 +174,13 @@ func (q *Queries) ReadRepo(ctx context.Context, id string) (*Repo, error) {
 		&i.HasReadme,
 		&i.Expectations,
 		&i.SetupCompletedAt,
+		&i.Queue,
 	)
 	return &i, err
 }
 
 const readRepoByFullName = `-- name: ReadRepoByFullName :one
-SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at FROM repo WHERE full_name = ?
+SELECT id, owner, name, full_name, created_at, summary, tech_stack, setup_status, has_code, has_claude_md, has_readme, expectations, setup_completed_at, queue FROM repo WHERE full_name = ?
 `
 
 func (q *Queries) ReadRepoByFullName(ctx context.Context, fullName string) (*Repo, error) {
@@ -170,6 +200,7 @@ func (q *Queries) ReadRepoByFullName(ctx context.Context, fullName string) (*Rep
 		&i.HasReadme,
 		&i.Expectations,
 		&i.SetupCompletedAt,
+		&i.Queue,
 	)
 	return &i, err
 }
@@ -189,6 +220,22 @@ type UpdateRepoExpectationsParams struct {
 
 func (q *Queries) UpdateRepoExpectations(ctx context.Context, arg UpdateRepoExpectationsParams) error {
 	_, err := q.db.ExecContext(ctx, updateRepoExpectations, arg.Expectations, arg.SetupCompletedAt, arg.ID)
+	return err
+}
+
+const updateRepoQueue = `-- name: UpdateRepoQueue :exec
+UPDATE repo
+SET queue = ?
+WHERE id = ?
+`
+
+type UpdateRepoQueueParams struct {
+	Queue string
+	ID    string
+}
+
+func (q *Queries) UpdateRepoQueue(ctx context.Context, arg UpdateRepoQueueParams) error {
+	_, err := q.db.ExecContext(ctx, updateRepoQueue, arg.Queue, arg.ID)
 	return err
 }
 

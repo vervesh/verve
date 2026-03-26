@@ -1,10 +1,18 @@
 package settingapi
 
 import (
+	"regexp"
+
 	"github.com/cohesivestack/valgo"
 
 	"github.com/vervesh/verve/internal/githubtoken"
 )
+
+var queueNameRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$`)
+
+func isValidQueueName(s string) bool {
+	return queueNameRegex.MatchString(s)
+}
 
 // SaveGitHubTokenRequest is the request body for saving a GitHub token.
 type SaveGitHubTokenRequest struct {
@@ -39,4 +47,27 @@ func (r DefaultModelRequest) Validate() error {
 type DefaultModelResponse struct {
 	Model      string `json:"model"`
 	Configured bool   `json:"configured"`
+}
+
+// WorkerQueueRequest is the request body for adding a worker queue.
+type WorkerQueueRequest struct {
+	Name string `json:"name"`
+}
+
+func (r WorkerQueueRequest) Validate() error {
+	return valgo.Is(
+		valgo.String(r.Name, "name").Not().Blank().Passing(
+			isValidQueueName,
+			"Must contain only lowercase letters, numbers, and hyphens",
+		),
+	).ToError()
+}
+
+// RemoveWorkerQueueRequest captures the queue name path parameter.
+type RemoveWorkerQueueRequest struct {
+	Name string `param:"name" json:"-"`
+}
+
+func (r RemoveWorkerQueueRequest) Validate() error {
+	return valgo.Is(valgo.String(r.Name, "name").Not().Blank()).ToError()
 }

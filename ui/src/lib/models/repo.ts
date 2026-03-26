@@ -7,6 +7,7 @@ export interface Repo {
 	full_name: string;
 	summary: string;
 	tech_stack: string[];
+	queue: string;
 	setup_status: SetupStatus;
 	has_code: boolean;
 	has_claude_md: boolean;

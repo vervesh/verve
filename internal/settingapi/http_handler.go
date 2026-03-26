@@ -1,7 +1,10 @@
 package settingapi
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
+	"slices"
 
 	"github.com/joshjon/kit/server"
 	"github.com/labstack/echo/v4"
@@ -34,6 +37,9 @@ func (h *HTTPHandler) Register(g *echo.Group) {
 	g.GET("/settings/default-model", h.GetDefaultModel)
 	g.DELETE("/settings/default-model", h.DeleteDefaultModel)
 	g.GET("/settings/models", h.ListModels)
+	g.GET("/settings/worker-queues", h.ListWorkerQueues)
+	g.POST("/settings/worker-queues", h.AddWorkerQueue)
+	g.DELETE("/settings/worker-queues/:name", h.RemoveWorkerQueue)
 }
 
 // SaveGitHubToken handles PUT /settings/github-token
@@ -113,4 +119,88 @@ func (h *HTTPHandler) DeleteDefaultModel(c echo.Context) error {
 // ListModels handles GET /settings/models
 func (h *HTTPHandler) ListModels(c echo.Context) error {
 	return server.SetResponseList(c, http.StatusOK, h.models, "")
+}
+
+// ListWorkerQueues handles GET /settings/worker-queues
+func (h *HTTPHandler) ListWorkerQueues(c echo.Context) error {
+	queues := h.getWorkerQueues()
+	return server.SetResponseList(c, http.StatusOK, queues, "")
+}
+
+// AddWorkerQueue handles POST /settings/worker-queues
+func (h *HTTPHandler) AddWorkerQueue(c echo.Context) error {
+	if h.settingService == nil {
+		return echo.NewHTTPError(http.StatusServiceUnavailable, "settings not available")
+	}
+
+	req, err := server.BindRequest[WorkerQueueRequest](c)
+	if err != nil {
+		return err
+	}
+
+	queues := h.getWorkerQueues()
+	if slices.Contains(queues, req.Name) {
+		return echo.NewHTTPError(http.StatusConflict, "queue already exists")
+	}
+
+	queues = append(queues, req.Name)
+	if err := h.saveWorkerQueues(c.Request().Context(), queues); err != nil {
+		return err
+	}
+	return server.SetResponseList(c, http.StatusOK, queues, "")
+}
+
+// RemoveWorkerQueue handles DELETE /settings/worker-queues/:name
+func (h *HTTPHandler) RemoveWorkerQueue(c echo.Context) error {
+	if h.settingService == nil {
+		return echo.NewHTTPError(http.StatusServiceUnavailable, "settings not available")
+	}
+
+	req, err := server.BindRequest[RemoveWorkerQueueRequest](c)
+	if err != nil {
+		return err
+	}
+
+	if req.Name == "default" {
+		return echo.NewHTTPError(http.StatusBadRequest, "cannot remove the default queue")
+	}
+
+	queues := h.getWorkerQueues()
+	idx := slices.Index(queues, req.Name)
+	if idx == -1 {
+		return echo.NewHTTPError(http.StatusNotFound, "queue not found")
+	}
+
+	queues = slices.Delete(queues, idx, idx+1)
+	if err := h.saveWorkerQueues(c.Request().Context(), queues); err != nil {
+		return err
+	}
+	return server.SetResponseList(c, http.StatusOK, queues, "")
+}
+
+// getWorkerQueues returns the list of configured worker queues, always including "default".
+func (h *HTTPHandler) getWorkerQueues() []string {
+	if h.settingService == nil {
+		return []string{"default"}
+	}
+	raw := h.settingService.Get(setting.KeyWorkerQueues)
+	if raw == "" {
+		return []string{"default"}
+	}
+	var queues []string
+	if err := json.Unmarshal([]byte(raw), &queues); err != nil {
+		return []string{"default"}
+	}
+	if !slices.Contains(queues, "default") {
+		queues = append([]string{"default"}, queues...)
+	}
+	return queues
+}
+
+func (h *HTTPHandler) saveWorkerQueues(ctx context.Context, queues []string) error {
+	data, err := json.Marshal(queues)
+	if err != nil {
+		return err
+	}
+	return h.settingService.Set(ctx, setting.KeyWorkerQueues, string(data))
 }

@@ -17,7 +17,8 @@
 		X,
 		BookOpen,
 		Plus,
-		Layers
+		Layers,
+		Server
 	} from 'lucide-svelte';
 
 	let {
@@ -35,6 +36,11 @@
 	let error = $state<string | null>(null);
 	let wizardOpen = $state(false);
 
+	// Queue state
+	let availableQueues = $state<string[]>(['default']);
+	let queuesLoading = $state(false);
+	let savingQueue = $state(false);
+
 	const repo = $derived(repoStore.selectedRepo);
 
 	// Sync state when dialog opens
@@ -46,8 +52,35 @@
 			editingSummary = false;
 			editingTechStack = false;
 			error = null;
+			loadAvailableQueues();
 		}
 	});
+
+	async function loadAvailableQueues() {
+		queuesLoading = true;
+		try {
+			availableQueues = await client.listWorkerQueues();
+		} catch {
+			availableQueues = ['default'];
+		} finally {
+			queuesLoading = false;
+		}
+	}
+
+	async function handleQueueChange(e: Event) {
+		if (!repo) return;
+		const value = (e.target as HTMLSelectElement).value;
+		savingQueue = true;
+		error = null;
+		try {
+			const updated = await client.updateRepoQueue(repo.id, value);
+			repoStore.updateRepo(updated);
+		} catch (err) {
+			error = (err as Error).message;
+		} finally {
+			savingQueue = false;
+		}
+	}
 
 	async function handleSaveSummary() {
 		if (!repo) return;
@@ -174,6 +207,43 @@
 					<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {statusColor(repo.setup_status)}">
 						{statusLabel(repo.setup_status)}
 					</span>
+				</div>
+
+				<!-- Worker Queue Section -->
+				<div class="bg-muted/30 rounded-lg p-4 border">
+					<div class="flex items-start justify-between gap-2">
+						<div class="flex-1">
+							<h3 class="text-sm font-medium mb-1 flex items-center gap-2">
+								<Server class="w-4 h-4 text-muted-foreground" />
+								Worker Queue
+							</h3>
+							<p class="text-xs text-muted-foreground mb-3">
+								Assign this repository to a worker queue. Workers polling that queue will handle tasks for this repo.
+							</p>
+							<div class="flex items-center gap-2">
+								{#if queuesLoading}
+									<div class="flex items-center gap-2 text-muted-foreground">
+										<Loader2 class="w-4 h-4 animate-spin" />
+										<span class="text-sm">Loading queues...</span>
+									</div>
+								{:else}
+									<select
+										class="border rounded-lg px-3 py-2 bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-shadow"
+										value={repo.queue || 'default'}
+										onchange={handleQueueChange}
+										disabled={savingQueue}
+									>
+										{#each availableQueues as queue}
+											<option value={queue}>{queue}</option>
+										{/each}
+									</select>
+									{#if savingQueue}
+										<Loader2 class="w-4 h-4 animate-spin text-muted-foreground" />
+									{/if}
+								{/if}
+							</div>
+						</div>
+					</div>
 				</div>
 
 				<!-- Summary Section -->

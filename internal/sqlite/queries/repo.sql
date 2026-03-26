@@ -47,3 +47,11 @@ WHERE id = ?;
 
 -- name: ListReposBySetupStatus :many
 SELECT * FROM repo WHERE setup_status = ? ORDER BY created_at DESC;
+
+-- name: UpdateRepoQueue :exec
+UPDATE repo
+SET queue = ?
+WHERE id = ?;
+
+-- name: ListRepoIDsByQueue :many
+SELECT id FROM repo WHERE queue = ?;

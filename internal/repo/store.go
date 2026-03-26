@@ -95,6 +95,16 @@ func (s *Store) UpdateRepoSummary(ctx context.Context, id RepoID, summary string
 	return s.repo.UpdateRepoSummary(ctx, id, summary)
 }
 
+// UpdateRepoQueue updates the worker queue assignment for a repo.
+func (s *Store) UpdateRepoQueue(ctx context.Context, id RepoID, queue string) error {
+	return s.repo.UpdateRepoQueue(ctx, id, queue)
+}
+
+// ListRepoIDsByQueue returns the IDs of all repos assigned to the given queue.
+func (s *Store) ListRepoIDsByQueue(ctx context.Context, queue string) ([]string, error) {
+	return s.repo.ListRepoIDsByQueue(ctx, queue)
+}
+
 // UpdateRepoTechStack updates the tech stack list for a repo.
 func (s *Store) UpdateRepoTechStack(ctx context.Context, id RepoID, techStack []string) error {
 	if techStack == nil {

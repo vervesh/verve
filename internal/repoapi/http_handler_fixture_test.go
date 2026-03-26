@@ -15,6 +15,7 @@ import (
 
 	"github.com/vervesh/verve/internal/repo"
 	"github.com/vervesh/verve/internal/repoapi"
+	"github.com/vervesh/verve/internal/setting"
 	"github.com/vervesh/verve/internal/sqlite"
 	"github.com/vervesh/verve/internal/task"
 )
@@ -37,7 +38,10 @@ func newFixture(t *testing.T) *fixture {
 	taskRepo := sqlite.NewTaskRepository(db)
 	taskStore := task.NewStore(taskRepo, broker)
 
-	handler := repoapi.NewHTTPHandler(repoStore, taskStore, nil)
+	settingRepo := sqlite.NewSettingRepository(db)
+	settingService := setting.NewService(settingRepo)
+
+	handler := repoapi.NewHTTPHandler(repoStore, taskStore, nil, settingService)
 
 	srv, err := server.NewServer(testutil.GetFreePort(t))
 	require.NoError(t, err)

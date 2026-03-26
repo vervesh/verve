@@ -1,0 +1,1 @@
+ALTER TABLE repo ADD COLUMN queue TEXT NOT NULL DEFAULT 'default';
