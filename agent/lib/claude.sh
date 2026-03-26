@@ -20,6 +20,17 @@ run_claude() {
     # Without this, a claude failure (e.g. auth error) is masked by _parse_stream
     # succeeding, and the script continues as if nothing went wrong.
     # We temporarily disable set -e to capture the exit code ourselves.
+    # Absorb SIGTERM during claude execution. Claude Code sends kill to its
+    # tool process groups for cleanup, and since all processes in the container
+    # share the same process group, the signal hits the entrypoint too. Bash
+    # defers it while the pipeline runs, then delivers it after claude exits,
+    # killing the entrypoint before commit_and_push can run.
+    # Use ':' (no-op) rather than '' — an ignored signal (trap '') is inherited
+    # by child processes, which would break the stop-task flow (claude would
+    # also ignore SIGTERM). A handler function is NOT inherited, so claude
+    # still terminates on SIGTERM when a user clicks Stop.
+    trap ':' TERM
+
     local claude_exit=0
     set -o pipefail
     set +e
@@ -28,6 +39,9 @@ run_claude() {
     claude_exit=$?
     set -e
     set +o pipefail
+
+    # Restore SIGTERM handling for graceful container shutdown
+    trap - TERM
 
     log_blank
 

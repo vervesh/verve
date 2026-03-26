@@ -19,10 +19,10 @@ build-agent-dev: build-agent
 .PHONY: push-agent
 push-agent:
 ifdef TAG
-	docker buildx build -f agent/Dockerfile --platform linux/amd64,linux/arm64 \
+	docker buildx build --builder multiarch -f agent/Dockerfile --platform linux/amd64,linux/arm64 \
 		-t $(AGENT_IMAGE):$(TAG) -t $(AGENT_IMAGE):base --push .
 else
-	docker buildx build -f agent/Dockerfile --platform linux/amd64,linux/arm64 \
+	docker buildx build --builder multiarch -f agent/Dockerfile --platform linux/amd64,linux/arm64 \
 		-t $(AGENT_IMAGE):base --push .
 endif
 

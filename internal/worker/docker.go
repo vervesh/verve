@@ -283,6 +283,7 @@ func (d *DockerRunner) RunAgent(ctx context.Context, cfg AgentConfig, onLog LogC
 
 	hostConfig := &container.HostConfig{
 		AutoRemove: false, // We'll remove it manually after getting logs
+		Init:       boolPtr(true), // Use tini as PID 1 for proper signal handling and zombie reaping
 	}
 
 	// Mount a host volume for dependency caching if enabled
@@ -400,7 +401,21 @@ func (d *DockerRunner) RunAgent(ctx context.Context, cfg AgentConfig, onLog LogC
 		return RunResult{Error: ctx.Err()}
 	}
 
-	d.logger.Info("container exited", "container.name", containerName, "container.exit_code", exitCode)
+	// Inspect container state before removal to diagnose unexpected exits.
+	if exitCode != 0 {
+		if info, err := d.client.ContainerInspect(context.Background(), containerID); err == nil && info.State != nil {
+			d.logger.Info("container exit diagnostics",
+				"container.name", containerName,
+				"container.exit_code", exitCode,
+				"container.oom_killed", info.State.OOMKilled,
+				"container.error", info.State.Error,
+				"container.started_at", info.State.StartedAt,
+				"container.finished_at", info.State.FinishedAt,
+			)
+		}
+	} else {
+		d.logger.Info("container exited", "container.name", containerName, "container.exit_code", exitCode)
+	}
 
 	// Wait for log streaming to complete
 	wg.Wait()
@@ -530,3 +545,5 @@ func (d *DockerRunner) detectNetwork(ctx context.Context) string {
 
 	return ""
 }
+
+func boolPtr(b bool) *bool { return &b }
