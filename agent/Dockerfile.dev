@@ -17,9 +17,4 @@ RUN apk add --no-cache make
 # Install pnpm
 RUN npm install -g pnpm
 
-# Set up GOPATH with correct ownership for agent user
-ENV GOPATH="/home/agent/go"
-ENV PATH="${GOPATH}/bin:${PATH}"
-RUN mkdir -p /home/agent/go/bin && chown -R agent:agent /home/agent/go
-
 USER agent

@@ -10,7 +10,3 @@ ENV PATH="/usr/local/go/bin:${PATH}"
 RUN apk add --no-cache make
 
 USER agent
-
-# Set GOPATH for agent user
-ENV GOPATH="/home/agent/go"
-ENV PATH="${GOPATH}/bin:${PATH}"

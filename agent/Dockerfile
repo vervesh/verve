@@ -57,6 +57,8 @@ ENV ANTHROPIC_API_KEY=""
 # Go
 ENV GOMODCACHE="/cache/go/mod"
 ENV GOPATH="/cache/go/path"
+ENV GOBIN="/cache/go/bin"
+ENV PATH="${GOBIN}:${PATH}"
 
 # Node.js / npm / pnpm / yarn
 ENV NPM_CONFIG_CACHE="/cache/npm"
