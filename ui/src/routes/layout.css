@@ -139,6 +139,11 @@
 	font-size: 0.875em;
 }
 
+/* Prose overflow handling for chat messages */
+.overflow-wrap-anywhere {
+	overflow-wrap: anywhere;
+}
+
 /* Mobile-specific improvements */
 @media (max-width: 639px) {
 	/* Prevent horizontal overflow on mobile */

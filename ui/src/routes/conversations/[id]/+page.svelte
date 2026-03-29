@@ -101,6 +101,16 @@
 		}
 	}
 
+	function scrollToBottom() {
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				if (messagesContainer) {
+					messagesContainer.scrollTop = messagesContainer.scrollHeight;
+				}
+			});
+		});
+	}
+
 	async function loadConversation() {
 		loading = true;
 		error = null;
@@ -111,6 +121,7 @@
 				return;
 			}
 			conversation = await client.getConversation(id);
+			lastMessageCount = conversation.messages?.length ?? 0;
 			if (conversation.pending_message) {
 				sendingMessage = true;
 				startPolling();
@@ -119,6 +130,7 @@
 			error = (err as Error).message;
 		} finally {
 			loading = false;
+			scrollToBottom();
 		}
 	}
 
@@ -218,23 +230,19 @@
 		autoScroll = isNearBottom;
 	}
 
-	// Auto-scroll when new messages arrive
+	// Auto-scroll when new messages arrive (polling updates)
 	$effect(() => {
 		const msgCount = conversation?.messages?.length ?? 0;
-		if (msgCount > lastMessageCount) {
+		if (msgCount > lastMessageCount && lastMessageCount > 0) {
 			lastMessageCount = msgCount;
-			if (autoScroll && messagesContainer) {
-				requestAnimationFrame(() => {
-					if (messagesContainer) {
-						messagesContainer.scrollTop = messagesContainer.scrollHeight;
-					}
-				});
+			if (autoScroll) {
+				scrollToBottom();
 			}
 		}
 	});
 </script>
 
-<div class="flex-1 min-h-0 flex flex-col">
+<div class="h-[calc(100dvh-7rem)] sm:h-[calc(100dvh-3.5rem)] flex flex-col">
 	{#if loading}
 		<div class="flex items-center justify-center py-20">
 			<Loader2 class="w-8 h-8 animate-spin text-muted-foreground" />
@@ -353,7 +361,7 @@
 				{#if message.role === 'user'}
 					<!-- User message - right aligned -->
 					<div class="flex justify-end">
-						<div class="max-w-[80%] flex flex-col items-end gap-1">
+						<div class="max-w-[95%] sm:max-w-[80%] flex flex-col items-end gap-1">
 							<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
 								<User class="w-3 h-3" />
 								You
@@ -369,7 +377,7 @@
 				{:else}
 					<!-- Assistant message - left aligned -->
 					<div class="flex justify-start">
-						<div class="max-w-[80%] flex flex-col items-start gap-1">
+						<div class="max-w-[95%] sm:max-w-[80%] flex flex-col items-start gap-1">
 							<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
 								<Bot class="w-3 h-3" />
 								Assistant
@@ -377,8 +385,8 @@
 									<span class="text-muted-foreground/50">{formatTimestamp(message.timestamp)}</span>
 								{/if}
 							</div>
-							<div class="bg-[oklch(0.18_0.005_285.823)] border rounded-2xl rounded-tl-sm px-4 py-2.5">
-								<div class="prose prose-sm prose-invert max-w-none prose-headings:text-zinc-100 prose-p:text-zinc-300 prose-strong:text-zinc-200 prose-a:text-blue-400 prose-code:text-zinc-300 prose-code:bg-zinc-900 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:before:content-none prose-code:after:content-none prose-pre:bg-zinc-900 prose-pre:border prose-pre:border-zinc-700 prose-blockquote:border-zinc-600 prose-li:text-zinc-300 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre]:overflow-x-auto">
+							<div class="bg-[oklch(0.18_0.005_285.823)] border rounded-2xl rounded-tl-sm px-4 py-2.5 overflow-hidden min-w-0">
+								<div class="prose prose-sm prose-invert max-w-none break-words overflow-wrap-anywhere prose-headings:text-zinc-100 prose-p:text-zinc-300 prose-strong:text-zinc-200 prose-a:text-blue-400 prose-code:text-zinc-300 prose-code:bg-zinc-900 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:before:content-none prose-code:after:content-none prose-pre:bg-zinc-900 prose-pre:border prose-pre:border-zinc-700 prose-blockquote:border-zinc-600 prose-li:text-zinc-300 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre]:overflow-x-auto">
 									{@html renderMarkdown(message.content)}
 								</div>
 							</div>
@@ -390,7 +398,7 @@
 			<!-- Typing indicator when pending -->
 			{#if isPending}
 				<div class="flex justify-start">
-					<div class="max-w-[80%] flex flex-col items-start gap-1">
+					<div class="max-w-[95%] sm:max-w-[80%] flex flex-col items-start gap-1">
 						<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
 							<Bot class="w-3 h-3" />
 							Assistant

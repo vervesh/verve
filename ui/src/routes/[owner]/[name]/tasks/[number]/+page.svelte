@@ -1644,7 +1644,7 @@
 							bind:this={logsContainer}
 							onscroll={handleLogsScroll}
 							onwheel={handleLogsWheel}
-							class="terminal-container h-[250px] sm:h-[400px] lg:h-[500px] w-full bg-zinc-950 p-3 sm:p-4 overflow-y-auto overscroll-contain"
+							class="terminal-container h-[60vh] sm:h-[400px] lg:h-[500px] w-full bg-zinc-950 p-3 sm:p-4 overflow-y-auto overscroll-contain"
 						>
 						{#if displayLogs.length > 0}
 							<pre class="log-output text-xs font-mono whitespace-pre-wrap leading-relaxed">{@html renderedLogs}</pre>
